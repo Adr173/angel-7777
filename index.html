@@ -1,18 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
-  <title>Angel_7777 | Instagtam</title>
+  <title>Angel_7777 | Instagram</title>
 
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-  <main class="app">
+  <main class="app" id="profileView">
 
     <!-- PROFILE HEADER -->
     <section class="profile">
@@ -56,7 +55,7 @@
 
       <button class="follow-btn">Follow</button>
       <button class="message-btn">Message</button>
-      <button class="person-btn" aria-label="Add friend">♙</button>
+      <button class="person-btn" id="openAdminBtn" aria-label="Add friend">♙</button>
 
     </section>
 
@@ -75,13 +74,94 @@
     <!-- PHOTO GRID -->
     <section class="grid" id="grid"></section>
 
-
-
-
-    
   </main>
 
-  
+  <!-- HIDDEN ADMIN VIEW -->
+  <section class="admin-view" id="adminView" hidden>
+
+    <header class="admin-topbar">
+      <button class="admin-link-btn" id="backToProfileBtn" type="button">← Profile</button>
+      <div class="admin-title">Angel_7777</div>
+      <button class="admin-link-btn danger" id="adminLogoutBtn" type="button" hidden>Log out</button>
+    </header>
+
+    <!-- LOGIN CARD -->
+    <div class="admin-card" id="adminLoginBox">
+      <h2 class="admin-heading">Sign in</h2>
+      <p class="admin-sub">Manage posts for @Angel_7777</p>
+
+      <form id="adminLoginForm" class="admin-form">
+        <input
+          type="email"
+          id="adminEmail"
+          placeholder="Email"
+          autocomplete="email"
+          required
+        >
+        <input
+          type="password"
+          id="adminPassword"
+          placeholder="Password"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit" class="admin-primary-btn" id="adminLoginSubmit">
+          Log in
+        </button>
+      </form>
+
+      <p class="admin-status" id="adminLoginStatus" role="status"></p>
+    </div>
+
+    <!-- POST MANAGER (SHOWN AFTER LOGIN) -->
+    <div class="admin-panel" id="adminPanel" hidden>
+
+      <div class="admin-card">
+        <h2 class="admin-heading">Create new post</h2>
+
+        <form id="newPostForm" class="admin-form">
+
+          <label class="upload-box" id="uploadBox" for="postImageInput">
+            <img id="postPreview" alt="Post preview" hidden>
+            <div class="upload-placeholder" id="uploadPlaceholder">
+              <span class="upload-icon">＋</span>
+              <span>Select photo from computer</span>
+            </div>
+          </label>
+          <input
+            type="file"
+            id="postImageInput"
+            accept="image/*"
+            hidden
+          >
+
+          <textarea
+            id="postCaptionInput"
+            rows="3"
+            placeholder="Write a caption..."
+          ></textarea>
+
+          <button type="submit" class="admin-primary-btn" id="publishPostBtn">
+            Share
+          </button>
+
+        </form>
+
+        <p class="admin-status" id="postFormStatus" role="status"></p>
+      </div>
+
+      <div class="admin-posts-section">
+        <div class="admin-section-header">
+          <h3 class="admin-heading-sm">Published posts</h3>
+          <span class="admin-count" id="adminPostCount">0</span>
+        </div>
+
+        <div class="admin-post-list" id="adminPostList"></div>
+      </div>
+
+    </div>
+
+  </section>
 
   <!-- POST DETAIL MODAL -->
   <div class="modal" id="modal">
@@ -151,9 +231,8 @@
 
   </div>
 
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js"></script>
 
 </body>
 </html>
