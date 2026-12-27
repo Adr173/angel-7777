@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Angel_7777 | Instagtam</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <main class="app">
+
+    <!-- PROFILE HEADER -->
+    <section class="profile">
+
+      <div class="avatar-wrap">
+        <img
+          class="avatar"
+          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=85"
+          alt="Victoria's profile picture"
+        >
+      </div>
+
+      <div class="profile-info">
+
+        <div class="headline">
+          <span class="username">Angel_7777</span>
+          <span class="verified" aria-label="Verified">✔</span>
+          <button class="more-btn" aria-label="More options">···</button>
+        </div>
+
+        <div class="name">Victoria A. Franzhe</div>
+
+        <div class="stats">
+          <span><b>173</b> posts</span>
+          <span><b>320M</b> followers</span>
+          <span><b>3</b> following</span>
+        </div>
+
+        <div class="bio">
+          Actress · Model · Fashion Designer<br>
+          PARIS <br>
+          Somewhere between THE scenes and the sunsets.
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- PROFILE ACTIONS -->
+    <section class="profile-actions">
+
+      <button class="follow-btn">Follow</button>
+      <button class="message-btn">Message</button>
+      <button class="person-btn" aria-label="Add friend">♙</button>
+
+    </section>
+
+    <!-- HIGHLIGHTS -->
+    <section class="highlights" id="highlights"></section>
+
+    <!-- PROFILE TABS -->
+    <nav class="tabs" aria-label="Profile tabs">
+
+      <button class="tab active" aria-label="Posts">▦</button>
+      <button class="tab" aria-label="Reels">▣</button>
+      <button class="tab" aria-label="Tagged">♙</button>
+
+    </nav>
+
+    <!-- PHOTO GRID -->
+    <section class="grid" id="grid"></section>
+
+
+
+
+    
+  </main>
+
+  
+
+  <!-- POST DETAIL MODAL -->
+  <div class="modal" id="modal">
+
+    <button class="close" id="close" aria-label="Close">×</button>
+
+    <article class="post">
+
+      <!-- POST IMAGE -->
+      <div class="media" id="media">
+
+        <img id="hero" alt="Post photo">
+
+        <button class="arrow prev" id="prev" aria-label="Previous photo">‹</button>
+        <button class="arrow next" id="next" aria-label="Next photo">›</button>
+
+        <div class="dots" id="dots"></div>
+
+      </div>
+
+      <!-- POST DETAILS -->
+      <div class="details">
+
+        <header class="posthead">
+
+          <img
+            class="miniavatar"
+            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80"
+            alt="Profile picture"
+          >
+
+          <b>Angel_7777</b>
+          <span class="verified">✔</span>
+          <button class="post-more" aria-label="More options">···</button>
+
+        </header>
+
+        <div class="postbody">
+
+          <div class="caption" id="caption"></div>
+
+          <div id="comments"></div>
+
+        </div>
+
+        <footer class="actions">
+
+          <div class="icons">
+
+            <button class="iconbtn heart" id="like" aria-label="Like">♡</button>
+            <button class="iconbtn" aria-label="Comment">○</button>
+            <button class="iconbtn" aria-label="Share">➤</button>
+
+            <span class="bookmark">♧</span>
+
+          </div>
+
+          <div class="likes" id="likes"></div>
+
+          <div class="date" id="date"></div>
+
+        </footer>
+
+      </div>
+
+    </article>
+
+  </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
