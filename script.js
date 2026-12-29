@@ -763,13 +763,13 @@ media.addEventListener("touchend", event => {
   const diffX = endX - touchStartX;
   const diffY = endY - touchStartY;
 
-  if (Math.abs(diffX) > Math.abs(diffY)) {
+ if (Math.abs(diffX) > Math.abs(diffY)) {
 
-    if (Math.abs(diffX) > 50) {
+    if (Math.abs(diffX) > 35) {
       diffX < 0 ? nextSlide() : previousSlide();
     }
 
-  } else if (Math.abs(diffY) > 80) {
+  } else if (Math.abs(diffY) > 50) {
 
     if (diffY < 0) {
       openPost(Math.min(current + 1, photos.length - 1));
