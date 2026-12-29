@@ -636,9 +636,11 @@ function renderSlide() {
     post.images.length > 1 ? "block" : "none";
 
   document.getElementById("dots").innerHTML =
-    post.images.map((_, i) => `
-      <span class="dot ${i === slide ? "on" : ""}"></span>
-    `).join("");
+    post.images.length > 1
+      ? post.images.map((_, i) => `
+          <span class="dot ${i === slide ? "on" : ""}"></span>
+        `).join("")
+      : "";
 
 }
 
@@ -1334,4 +1336,50 @@ loadHighlights();
 
 if (window.location.hash === "#admin") {
   showAdminView();
+}
+
+/* =================================
+   MOBILE TOP BAR & COMMENTS SHEET
+================================= */
+
+const mobilePostBack = document.getElementById("mobilePostBack");
+const openCommentsBtn = document.getElementById("openCommentsBtn");
+const viewCommentsBtn = document.getElementById("viewCommentsBtn");
+const closeCommentsBtn = document.getElementById("closeCommentsBtn");
+const commentsBackdrop = document.getElementById("commentsBackdrop");
+const commentsSheet = document.getElementById("commentsSheet");
+
+function openCommentsSheet() {
+  if (!commentsSheet || !commentsBackdrop) return;
+  commentsSheet.classList.add("open");
+  commentsBackdrop.classList.add("open");
+}
+
+function closeCommentsSheet() {
+  if (!commentsSheet || !commentsBackdrop) return;
+  commentsSheet.classList.remove("open");
+  commentsBackdrop.classList.remove("open");
+}
+
+if (mobilePostBack) {
+  mobilePostBack.addEventListener("click", () => {
+    closeCommentsSheet();
+    closePost();
+  });
+}
+
+if (openCommentsBtn) {
+  openCommentsBtn.addEventListener("click", openCommentsSheet);
+}
+
+if (viewCommentsBtn) {
+  viewCommentsBtn.addEventListener("click", openCommentsSheet);
+}
+
+if (closeCommentsBtn) {
+  closeCommentsBtn.addEventListener("click", closeCommentsSheet);
+}
+
+if (commentsBackdrop) {
+  commentsBackdrop.addEventListener("click", closeCommentsSheet);
 }
