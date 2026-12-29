@@ -1761,3 +1761,10 @@ button {
     z-index: 910 !important;
   }
 }
+
+
+.comment b,
+.comment-content b {
+  font-weight: 700;
+  color: #171717;
+}
