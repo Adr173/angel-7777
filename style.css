@@ -1740,3 +1740,20 @@ button {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Hide carousel arrows on mobile (swipe instead) */
+@media (max-width: 650px) {
+  .media .arrow {
+    display: none !important;
+  }
+
+  .comments-backdrop.open {
+    display: block !important;
+    z-index: 900 !important;
+  }
+
+  .postbody.open {
+    transform: translateY(0) !important;
+    z-index: 910 !important;
+  }
+}
