@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>Angel_7777 | Instagram</title>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body>
@@ -160,7 +160,7 @@
             </datalist>
           </div>
 
-   <label class="upload-box" id="uploadBox" for="postImageInput">
+          <label class="upload-box" id="uploadBox" for="postImageInput">
             <img id="postPreview" alt="Post preview" hidden>
             <div class="upload-placeholder" id="uploadPlaceholder">
               <span class="upload-icon">＋</span>
@@ -211,6 +211,13 @@
 
     <article class="post">
 
+      <!-- MOBILE TOP BAR (IG-STYLE) -->
+      <header class="mobile-post-topbar">
+        <button class="mobile-back-btn" id="mobilePostBack" type="button" aria-label="Back">←</button>
+        <span class="mobile-topbar-title">Posts</span>
+        <span class="mobile-topbar-spacer"></span>
+      </header>
+
       <!-- POST IMAGE -->
       <div class="media" id="media">
 
@@ -218,8 +225,6 @@
 
         <button class="arrow prev" id="prev" aria-label="Previous photo">‹</button>
         <button class="arrow next" id="next" aria-label="Next photo">›</button>
-
-        <div class="dots" id="dots"></div>
 
       </div>
 
@@ -230,7 +235,7 @@
 
           <img
             class="miniavatar"
-            src="buku,jpg"
+            src="profil.jpeg"
             alt="Profile picture"
           >
 
@@ -240,20 +245,16 @@
 
         </header>
 
-        <div class="postbody">
+        <!-- CAROUSEL DOTS (IG-STYLE, BELOW IMAGE) -->
+        <div class="dots" id="dots"></div>
 
-          <div class="caption" id="caption"></div>
-
-          <div id="comments"></div>
-
-        </div>
-
+        <!-- ACTION BAR & META -->
         <footer class="actions">
 
           <div class="icons">
 
             <button class="iconbtn heart" id="like" aria-label="Like">♡</button>
-            <button class="iconbtn" aria-label="Comment">○</button>
+            <button class="iconbtn" id="openCommentsBtn" aria-label="Comment">○</button>
             <button class="iconbtn" aria-label="Share">➤</button>
 
             <span class="bookmark">♧</span>
@@ -262,9 +263,26 @@
 
           <div class="likes" id="likes"></div>
 
+          <div class="caption" id="caption"></div>
+
+          <button class="view-comments-btn" id="viewCommentsBtn" type="button">
+            View all 24 comments
+          </button>
+
           <div class="date" id="date"></div>
 
         </footer>
+
+        <!-- DESKTOP COMMENTS / MOBILE BOTTOM SHEET -->
+        <div class="comments-backdrop" id="commentsBackdrop"></div>
+        <div class="postbody" id="commentsSheet">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <span>Comments</span>
+            <button class="sheet-close" id="closeCommentsBtn" type="button" aria-label="Close comments">×</button>
+          </div>
+          <div id="comments"></div>
+        </div>
 
       </div>
 
@@ -298,7 +316,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 
 </body>
 </html>
