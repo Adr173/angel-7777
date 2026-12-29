@@ -1743,6 +1743,10 @@ button {
 
 /* Hide carousel arrows on mobile (swipe instead) */
 @media (max-width: 650px) {
+.media {
+    touch-action: none;
+  }
+  
   .media .arrow {
     display: none !important;
   }
