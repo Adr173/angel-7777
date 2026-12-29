@@ -18,8 +18,14 @@ const db = window.supabase.createClient(
 
 const username = "Angel_7777";
 
-const avatar =
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&q=80";
+const avatar = "profil.jpeg";
+
+const defaultHighlights = [
+  ["Behind", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600"],
+  ["Travel", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600"],
+  ["On set", "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600"],
+  ["Moments", "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=600"]
+];
 
 const samplePhotos = [
 
@@ -87,7 +93,10 @@ const samplePhotos = [
 ];
 
 let supabasePosts = [];
+let supabaseHighlights = [];
+let highlightGroups = [];
 let photos = [...samplePhotos];
+let activeCategory = "feed";
 
 
 /* =================================
@@ -108,26 +117,49 @@ const adminLoginSubmit = document.getElementById("adminLoginSubmit");
 const adminLoginStatus = document.getElementById("adminLoginStatus");
 
 const adminPanel = document.getElementById("adminPanel");
+const catFeedBtn = document.getElementById("catFeedBtn");
+const catHighlightBtn = document.getElementById("catHighlightBtn");
+const adminFormHeading = document.getElementById("adminFormHeading");
 const newPostForm = document.getElementById("newPostForm");
+const highlightTitleGroup = document.getElementById("highlightTitleGroup");
+const highlightTitleInput = document.getElementById("highlightTitleInput");
+const highlightTitleOptions = document.getElementById("highlightTitleOptions");
 const postImageInput = document.getElementById("postImageInput");
 const postPreview = document.getElementById("postPreview");
 const uploadPlaceholder = document.getElementById("uploadPlaceholder");
 const postCaptionInput = document.getElementById("postCaptionInput");
 const publishPostBtn = document.getElementById("publishPostBtn");
 const postFormStatus = document.getElementById("postFormStatus");
+const adminListTitle = document.getElementById("adminListTitle");
 const adminPostCount = document.getElementById("adminPostCount");
 const adminPostList = document.getElementById("adminPostList");
 
+const highlightsEl = document.getElementById("highlights");
 const grid = document.getElementById("grid");
 const modal = document.getElementById("modal");
 const hero = document.getElementById("hero");
 const media = document.getElementById("media");
+
+const storyModal = document.getElementById("storyModal");
+const storyBars = document.getElementById("storyBars");
+const storyAvatar = document.getElementById("storyAvatar");
+const storyTitle = document.getElementById("storyTitle");
+const storyDate = document.getElementById("storyDate");
+const storyClose = document.getElementById("storyClose");
+const storyMedia = document.getElementById("storyMedia");
+const storyImage = document.getElementById("storyImage");
+const storyPrev = document.getElementById("storyPrev");
+const storyNext = document.getElementById("storyNext");
+const storyCaption = document.getElementById("storyCaption");
 
 let current = 0;
 let slide = 0;
 let liked = false;
 let lastTap = 0;
 let previewObjectUrl = null;
+
+let activeStoryGroup = null;
+let activeStoryIndex = 0;
 
 
 /* =================================
@@ -149,7 +181,7 @@ function setStatus(el, message, type = "") {
 }
 
 function formatPostDate(isoDate) {
-  if (!isoDate) return "JUST NOW";
+  if (!isoDate) return "RECENT";
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return "RECENT";
   return date.toLocaleDateString("en-US", {
@@ -174,23 +206,190 @@ function mapSupabasePost(row) {
 
 
 /* =================================
-   HIGHLIGHTS
+   HIGHLIGHTS & STORY VIEWER
 ================================= */
 
-const highlights = [
-  ["Behind", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200"],
-  ["Travel", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=200"],
-  ["On set", "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=200"],
-  ["Moments", "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=200"]
-];
+function buildHighlightGroups() {
+  const map = new Map();
 
-document.getElementById("highlights").innerHTML =
-  highlights.map(h => `
-    <div class="highlight">
-      <img src="${h[1]}" alt="${h[0]}" loading="lazy">
-      <div>${h[0]}</div>
-    </div>
-  `).join("");
+  defaultHighlights.forEach(([title, cover]) => {
+    const key = title.toLowerCase();
+    map.set(key, {
+      title,
+      cover,
+      items: []
+    });
+  });
+
+  supabaseHighlights.forEach(item => {
+    const title = (item.title || "Moments").trim();
+    const key = title.toLowerCase();
+
+    if (!map.has(key)) {
+      map.set(key, {
+        title,
+        cover: item.image_url,
+        items: []
+      });
+    }
+
+    const group = map.get(key);
+    group.items.push({
+      id: item.id,
+      title: group.title,
+      image_url: item.image_url,
+      caption: item.caption || "",
+      date: formatPostDate(item.created_at)
+    });
+  });
+
+  highlightGroups = Array.from(map.values()).map(group => {
+    if (group.items.length > 0) {
+      return {
+        ...group,
+        cover: group.items[group.items.length - 1].image_url
+      };
+    }
+    return {
+      ...group,
+      items: [
+        {
+          id: null,
+          title: group.title,
+          image_url: group.cover,
+          caption: "",
+          date: "HIGHLIGHT"
+        }
+      ]
+    };
+  });
+
+  updateHighlightDatalist();
+}
+
+function updateHighlightDatalist() {
+  if (!highlightTitleOptions) return;
+  const titles = highlightGroups.map(g => g.title);
+  highlightTitleOptions.innerHTML = titles
+    .map(title => `<option value="${escapeHtml(title)}"></option>`)
+    .join("");
+}
+
+function renderHighlights() {
+  buildHighlightGroups();
+  highlightsEl.innerHTML = "";
+
+  highlightGroups.forEach(group => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "highlight";
+    btn.setAttribute("aria-label", `Open ${group.title} highlight`);
+
+    const img = document.createElement("img");
+    img.src = group.cover;
+    img.alt = group.title;
+    img.loading = "lazy";
+
+    const label = document.createElement("div");
+    label.textContent = group.title;
+
+    btn.appendChild(img);
+    btn.appendChild(label);
+    btn.addEventListener("click", () => openStoryGroup(group));
+
+    highlightsEl.appendChild(btn);
+  });
+}
+
+function openStoryGroup(group) {
+  if (!group || !group.items.length) return;
+  activeStoryGroup = group;
+  activeStoryIndex = 0;
+  storyModal.hidden = false;
+  renderStorySlide();
+}
+
+function closeStory() {
+  storyModal.hidden = true;
+  activeStoryGroup = null;
+  activeStoryIndex = 0;
+}
+
+function renderStorySlide() {
+  if (!activeStoryGroup) return;
+  const items = activeStoryGroup.items;
+  const item = items[activeStoryIndex];
+  if (!item) return;
+
+  storyBars.innerHTML = items
+    .map((_, i) => {
+      const cls =
+        i < activeStoryIndex ? "done" : i === activeStoryIndex ? "active" : "";
+      return `<div class="story-bar ${cls}"><div class="story-bar-fill"></div></div>`;
+    })
+    .join("");
+
+  storyAvatar.src = activeStoryGroup.cover;
+  storyAvatar.alt = activeStoryGroup.title;
+  storyTitle.textContent = activeStoryGroup.title;
+  storyDate.textContent = item.date;
+  storyImage.src = item.image_url;
+  storyImage.alt = item.caption || activeStoryGroup.title;
+
+  if (item.caption) {
+    storyCaption.textContent = item.caption;
+    storyCaption.hidden = false;
+  } else {
+    storyCaption.textContent = "";
+    storyCaption.hidden = true;
+  }
+
+  storyPrev.style.display = items.length > 1 ? "block" : "none";
+  storyNext.style.display = items.length > 1 ? "block" : "none";
+}
+
+function nextStory() {
+  if (!activeStoryGroup) return;
+  if (activeStoryIndex < activeStoryGroup.items.length - 1) {
+    activeStoryIndex += 1;
+    renderStorySlide();
+  } else {
+    closeStory();
+  }
+}
+
+function prevStory() {
+  if (!activeStoryGroup) return;
+  if (activeStoryIndex > 0) {
+    activeStoryIndex -= 1;
+    renderStorySlide();
+  }
+}
+
+storyClose.addEventListener("click", closeStory);
+storyPrev.addEventListener("click", event => {
+  event.stopPropagation();
+  prevStory();
+});
+storyNext.addEventListener("click", event => {
+  event.stopPropagation();
+  nextStory();
+});
+storyModal.addEventListener("click", event => {
+  if (event.target === storyModal) closeStory();
+});
+storyMedia.addEventListener("click", event => {
+  if (event.target.closest(".story-nav")) return;
+  const rect = storyMedia.getBoundingClientRect();
+  const clickX = event.clientX - rect.left;
+  if (clickX < rect.width * 0.35) {
+    prevStory();
+  } else {
+    nextStory();
+  }
+});
+
+renderHighlights();
 
 
 /* =================================
@@ -636,7 +835,7 @@ media.addEventListener("touchend", event => {
 
 
 /* =================================
-   CLOSE POST
+   CLOSE POST & KEYBOARD NAV
 ================================= */
 
 function closePost() {
@@ -654,6 +853,13 @@ modal.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
+
+  if (!storyModal.hidden) {
+    if (event.key === "Escape") closeStory();
+    if (event.key === "ArrowRight") nextStory();
+    if (event.key === "ArrowLeft") prevStory();
+    return;
+  }
 
   if (!adminView.hidden) return;
 
@@ -676,7 +882,7 @@ document.addEventListener("keydown", event => {
 
 
 /* =================================
-   SUPABASE POSTS (PUBLIC FEED)
+   SUPABASE DATA LOADERS
 ================================= */
 
 async function loadPosts() {
@@ -695,9 +901,26 @@ async function loadPosts() {
     ];
 
     renderGrid();
-    renderAdminPosts();
+    renderAdminList();
   } catch (err) {
     console.error("Failed to load posts:", err);
+  }
+}
+
+async function loadHighlights() {
+  try {
+    const { data, error } = await db
+      .from("highlights")
+      .select("id, title, image_url, caption, storage_path, created_at")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    supabaseHighlights = data || [];
+    renderHighlights();
+    renderAdminList();
+  } catch (err) {
+    console.error("Failed to load highlights:", err);
   }
 }
 
@@ -708,6 +931,7 @@ async function loadPosts() {
 
 function showAdminView() {
   closePost();
+  closeStory();
   profileView.hidden = true;
   adminView.hidden = false;
   if (window.location.hash !== "#admin") {
@@ -734,6 +958,37 @@ window.addEventListener("hashchange", () => {
     showProfileView();
   }
 });
+
+
+/* =================================
+   ADMIN CATEGORY SWITCHER
+================================= */
+
+function setCategory(category) {
+  activeCategory = category === "highlight" ? "highlight" : "feed";
+  const isHighlight = activeCategory === "highlight";
+
+  catFeedBtn.classList.toggle("active", !isHighlight);
+  catFeedBtn.setAttribute("aria-selected", String(!isHighlight));
+  catHighlightBtn.classList.toggle("active", isHighlight);
+  catHighlightBtn.setAttribute("aria-selected", String(isHighlight));
+
+  highlightTitleGroup.hidden = !isHighlight;
+  highlightTitleInput.required = isHighlight;
+
+  adminFormHeading.textContent = isHighlight ? "Add to highlight" : "Create new post";
+  postCaptionInput.placeholder = isHighlight
+    ? "Write a story caption (optional)..."
+    : "Write a caption...";
+  publishPostBtn.textContent = isHighlight ? "Add highlight" : "Share";
+  adminListTitle.textContent = isHighlight ? "Published highlights" : "Published posts";
+
+  setStatus(postFormStatus, "");
+  renderAdminList();
+}
+
+catFeedBtn.addEventListener("click", () => setCategory("feed"));
+catHighlightBtn.addEventListener("click", () => setCategory("highlight"));
 
 
 /* =================================
@@ -765,7 +1020,7 @@ async function syncAdminAuthState() {
   adminPanel.hidden = false;
   adminLogoutBtn.hidden = false;
   setStatus(adminLoginStatus, "");
-  renderAdminPosts();
+  renderAdminList();
 }
 
 adminLoginForm.addEventListener("submit", async event => {
@@ -792,7 +1047,7 @@ adminLoginForm.addEventListener("submit", async event => {
 
     adminPassword.value = "";
     await syncAdminAuthState();
-    await loadPosts();
+    await Promise.all([loadPosts(), loadHighlights()]);
   } catch (err) {
     setStatus(adminLoginStatus, err.message || "Sign in failed.", "error");
   } finally {
@@ -808,11 +1063,15 @@ adminLogoutBtn.addEventListener("click", async () => {
 
 
 /* =================================
-   IMAGE PREVIEW & CREATE POST
+   IMAGE PREVIEW & PUBLISH
 ================================= */
 
 function resetPostForm() {
+  const currentTitle = highlightTitleInput.value;
   newPostForm.reset();
+  if (activeCategory === "highlight") {
+    highlightTitleInput.value = currentTitle;
+  }
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
@@ -851,6 +1110,13 @@ newPostForm.addEventListener("submit", async event => {
 
   const file = postImageInput.files[0];
   const caption = postCaptionInput.value.trim();
+  const isHighlight = activeCategory === "highlight";
+  const highlightTitle = highlightTitleInput.value.trim();
+
+  if (isHighlight && !highlightTitle) {
+    setStatus(postFormStatus, "Please enter a highlight name.", "error");
+    return;
+  }
 
   if (!file) {
     setStatus(postFormStatus, "Please select a photo first.", "error");
@@ -858,7 +1124,7 @@ newPostForm.addEventListener("submit", async event => {
   }
 
   publishPostBtn.disabled = true;
-  publishPostBtn.textContent = "Sharing...";
+  publishPostBtn.textContent = isHighlight ? "Uploading..." : "Sharing...";
   setStatus(postFormStatus, "Uploading photo...");
 
   let uploadedPath = "";
@@ -868,7 +1134,8 @@ newPostForm.addEventListener("submit", async event => {
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "");
     const safeExt = ext || "jpg";
-    uploadedPath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+    uploadedPath = isHighlight ? `highlights/${fileName}` : fileName;
 
     const { error: uploadError } = await db.storage
       .from(STORAGE_BUCKET)
@@ -883,56 +1150,81 @@ newPostForm.addEventListener("submit", async event => {
       .from(STORAGE_BUCKET)
       .getPublicUrl(uploadedPath);
 
-    const { error: insertError } = await db
-      .from("posts")
-      .insert([
-        {
-          image_url: urlData.publicUrl,
-          caption: caption,
-          storage_path: uploadedPath
-        }
-      ]);
+    if (isHighlight) {
+      const { error: insertError } = await db
+        .from("highlights")
+        .insert([
+          {
+            title: highlightTitle,
+            image_url: urlData.publicUrl,
+            caption: caption,
+            storage_path: uploadedPath
+          }
+        ]);
 
-    if (insertError) throw insertError;
+      if (insertError) throw insertError;
 
-    resetPostForm();
-    setStatus(postFormStatus, "Post published.", "ok");
-    await loadPosts();
+      resetPostForm();
+      setStatus(postFormStatus, "Highlight added.", "ok");
+      await loadHighlights();
+    } else {
+      const { error: insertError } = await db
+        .from("posts")
+        .insert([
+          {
+            image_url: urlData.publicUrl,
+            caption: caption,
+            storage_path: uploadedPath
+          }
+        ]);
+
+      if (insertError) throw insertError;
+
+      resetPostForm();
+      setStatus(postFormStatus, "Post published.", "ok");
+      await loadPosts();
+    }
   } catch (err) {
     if (uploadedPath) {
       await db.storage.from(STORAGE_BUCKET).remove([uploadedPath]);
     }
-    setStatus(postFormStatus, err.message || "Failed to publish post.", "error");
+    setStatus(postFormStatus, err.message || "Failed to publish.", "error");
   } finally {
     publishPostBtn.disabled = false;
-    publishPostBtn.textContent = "Share";
+    publishPostBtn.textContent = isHighlight ? "Add highlight" : "Share";
   }
 });
 
 
 /* =================================
-   ADMIN POST LIST & DELETE
+   ADMIN LIST & DELETE
 ================================= */
 
-function renderAdminPosts() {
-  adminPostCount.textContent = String(supabasePosts.length);
+function renderAdminList() {
+  const isHighlight = activeCategory === "highlight";
+  const items = isHighlight
+    ? [...supabaseHighlights].reverse()
+    : supabasePosts;
 
-  if (supabasePosts.length === 0) {
-    adminPostList.innerHTML =
-      '<div class="admin-empty">No published posts yet.</div>';
+  adminPostCount.textContent = String(items.length);
+
+  if (items.length === 0) {
+    adminPostList.innerHTML = isHighlight
+      ? '<div class="admin-empty">No highlight photos yet.</div>'
+      : '<div class="admin-empty">No published posts yet.</div>';
     return;
   }
 
   adminPostList.innerHTML = "";
 
-  supabasePosts.forEach(post => {
-    const item = document.createElement("div");
-    item.className = "admin-post-item";
+  items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "admin-post-item";
 
     const img = document.createElement("img");
     img.className = "admin-post-thumb";
-    img.src = post.image_url;
-    img.alt = post.caption || "Post thumbnail";
+    img.src = item.image_url;
+    img.alt = item.caption || item.title || "Thumbnail";
     img.loading = "lazy";
 
     const info = document.createElement("div");
@@ -940,11 +1232,13 @@ function renderAdminPosts() {
 
     const cap = document.createElement("div");
     cap.className = "admin-post-caption";
-    cap.textContent = post.caption || "(No caption)";
+    cap.textContent = isHighlight
+      ? (item.caption ? `${item.title} — ${item.caption}` : item.title)
+      : (item.caption || "(No caption)");
 
     const dt = document.createElement("div");
     dt.className = "admin-post-date";
-    dt.textContent = formatPostDate(post.created_at);
+    dt.textContent = formatPostDate(item.created_at);
 
     info.appendChild(cap);
     info.appendChild(dt);
@@ -953,13 +1247,19 @@ function renderAdminPosts() {
     delBtn.type = "button";
     delBtn.className = "admin-delete-btn";
     delBtn.textContent = "Delete";
-    delBtn.addEventListener("click", () => deletePost(post, delBtn));
+    delBtn.addEventListener("click", () => {
+      if (isHighlight) {
+        deleteHighlight(item, delBtn);
+      } else {
+        deletePost(item, delBtn);
+      }
+    });
 
-    item.appendChild(img);
-    item.appendChild(info);
-    item.appendChild(delBtn);
+    row.appendChild(img);
+    row.appendChild(info);
+    row.appendChild(delBtn);
 
-    adminPostList.appendChild(item);
+    adminPostList.appendChild(row);
   });
 }
 
@@ -996,12 +1296,46 @@ async function deletePost(post, btn) {
   }
 }
 
+async function deleteHighlight(highlight, btn) {
+  if (!confirm("Delete this highlight photo?")) return;
+
+  btn.disabled = true;
+  btn.textContent = "...";
+
+  try {
+    const { error: dbError } = await db
+      .from("highlights")
+      .delete()
+      .eq("id", highlight.id);
+
+    if (dbError) throw dbError;
+
+    if (highlight.storage_path) {
+      const { error: storageError } = await db.storage
+        .from(STORAGE_BUCKET)
+        .remove([highlight.storage_path]);
+
+      if (storageError) {
+        console.warn("Storage cleanup warning:", storageError);
+      }
+    }
+
+    setStatus(postFormStatus, "Highlight deleted.", "ok");
+    await loadHighlights();
+  } catch (err) {
+    setStatus(postFormStatus, err.message || "Failed to delete highlight.", "error");
+    btn.disabled = false;
+    btn.textContent = "Delete";
+  }
+}
+
 
 /* =================================
    INIT
 ================================= */
 
 loadPosts();
+loadHighlights();
 
 if (window.location.hash === "#admin") {
   showAdminView();
