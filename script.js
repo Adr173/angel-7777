@@ -59,6 +59,8 @@ const highlightTitleOptions = document.getElementById("highlightTitleOptions");
 const postImageInput = document.getElementById("postImageInput");
 const postPreview = document.getElementById("postPreview");
 const uploadPlaceholder = document.getElementById("uploadPlaceholder");
+const uploadHint = document.getElementById("uploadHint");
+const postPreviewStrip = document.getElementById("postPreviewStrip");
 const postCaptionInput = document.getElementById("postCaptionInput");
 const publishPostBtn = document.getElementById("publishPostBtn");
 const postFormStatus = document.getElementById("postFormStatus");
@@ -88,7 +90,7 @@ let current = 0;
 let slide = 0;
 let liked = false;
 let lastTap = 0;
-let previewObjectUrl = null;
+let previewObjectUrls = [];
 
 let activeStoryGroup = null;
 let activeStoryIndex = 0;
@@ -124,10 +126,22 @@ function formatPostDate(isoDate) {
 }
 
 function mapSupabasePost(row) {
+  const images =
+    Array.isArray(row.image_urls) && row.image_urls.length > 0
+      ? row.image_urls
+      : [row.image_url];
+  const storagePaths =
+    Array.isArray(row.storage_paths) && row.storage_paths.length > 0
+      ? row.storage_paths
+      : row.storage_path
+        ? [row.storage_path]
+        : [];
+
   return {
     id: row.id,
     storage_path: row.storage_path || "",
-    images: [row.image_url],
+    storage_paths: storagePaths,
+    images,
     caption: row.caption || "",
     likes: "1,204",
     date: formatPostDate(row.created_at),
@@ -821,7 +835,7 @@ async function loadPosts() {
   try {
     const { data, error } = await db
       .from("posts")
-      .select("id, image_url, caption, created_at, storage_path")
+      .select("id, image_url, image_urls, caption, created_at, storage_path, storage_paths")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -915,6 +929,14 @@ function setCategory(category) {
   publishPostBtn.textContent = isHighlight ? "Add highlight" : "Share";
   adminListTitle.textContent = isHighlight ? "Published highlights" : "Published posts";
 
+   postImageInput.multiple = !isHighlight;
+  if (uploadHint) {
+    uploadHint.textContent = isHighlight
+      ? "Select photo from computer"
+      : "Select 1–3 photos from computer";
+  }
+  resetPostForm();
+
   setStatus(postFormStatus, "");
   renderAdminList();
 }
@@ -998,49 +1020,69 @@ adminLogoutBtn.addEventListener("click", async () => {
    IMAGE PREVIEW & PUBLISH
 ================================= */
 
+function clearPreviewUrls() {
+  previewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  previewObjectUrls = [];
+  if (postPreviewStrip) {
+    postPreviewStrip.innerHTML = "";
+    postPreviewStrip.hidden = true;
+  }
+}
+
 function resetPostForm() {
   const currentTitle = highlightTitleInput.value;
   newPostForm.reset();
   if (activeCategory === "highlight") {
     highlightTitleInput.value = currentTitle;
   }
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = null;
-  }
+  clearPreviewUrls();
   postPreview.hidden = true;
   postPreview.removeAttribute("src");
   uploadPlaceholder.hidden = false;
 }
 
 postImageInput.addEventListener("change", () => {
-  const file = postImageInput.files[0];
+  const files = Array.from(postImageInput.files || []);
+  clearPreviewUrls();
 
-  if (!file) {
-    if (previewObjectUrl) {
-      URL.revokeObjectURL(previewObjectUrl);
-      previewObjectUrl = null;
-    }
+  if (files.length === 0) {
     postPreview.hidden = true;
     uploadPlaceholder.hidden = false;
     return;
   }
 
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-  }
+  files.forEach(file => {
+    previewObjectUrls.push(URL.createObjectURL(file));
+  });
 
-  previewObjectUrl = URL.createObjectURL(file);
-  postPreview.src = previewObjectUrl;
+  postPreview.src = previewObjectUrls[0];
   postPreview.hidden = false;
   uploadPlaceholder.hidden = true;
-  setStatus(postFormStatus, "");
+
+  if (files.length > 1 && postPreviewStrip) {
+    postPreviewStrip.innerHTML = previewObjectUrls
+      .map(
+        (url, i) => `
+          <div class="preview-thumb-wrap">
+            <img src="${url}" alt="Photo ${i + 1}">
+            <span class="preview-badge">${i + 1}</span>
+          </div>
+        `
+      )
+      .join("");
+    postPreviewStrip.hidden = false;
+  }
+
+  setStatus(
+    postFormStatus,
+    files.length > 1 ? `${files.length} photos selected.` : ""
+  );
 });
 
 newPostForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const file = postImageInput.files[0];
+  const files = Array.from(postImageInput.files || []);
   const caption = postCaptionInput.value.trim();
   const isHighlight = activeCategory === "highlight";
   const highlightTitle = highlightTitleInput.value.trim();
@@ -1050,37 +1092,51 @@ newPostForm.addEventListener("submit", async event => {
     return;
   }
 
-  if (!file) {
+  if (files.length === 0) {
     setStatus(postFormStatus, "Please select a photo first.", "error");
     return;
   }
 
+  const selectedFiles = isHighlight ? [files[0]] : files.slice(0, 5);
+
   publishPostBtn.disabled = true;
   publishPostBtn.textContent = isHighlight ? "Uploading..." : "Sharing...";
-  setStatus(postFormStatus, "Uploading photo...");
+  setStatus(
+    postFormStatus,
+    selectedFiles.length > 1
+      ? `Uploading ${selectedFiles.length} photos...`
+      : "Uploading photo..."
+  );
 
-  let uploadedPath = "";
+  const uploadedPaths = [];
+  const uploadedUrls = [];
 
   try {
-    const ext = (file.name.split(".").pop() || "jpg")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-    const safeExt = ext || "jpg";
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
-    uploadedPath = isHighlight ? `highlights/${fileName}` : fileName;
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+      const ext = (file.name.split(".").pop() || "jpg")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      const safeExt = ext || "jpg";
+      const fileName = `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+      const path = isHighlight ? `highlights/${fileName}` : fileName;
 
-    const { error: uploadError } = await db.storage
-      .from(STORAGE_BUCKET)
-      .upload(uploadedPath, file, {
-        cacheControl: "3600",
-        upsert: false
-      });
+      const { error: uploadError } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(path, file, {
+          cacheControl: "3600",
+          upsert: false
+        });
 
-    if (uploadError) throw uploadError;
+      if (uploadError) throw uploadError;
 
-    const { data: urlData } = db.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(uploadedPath);
+      const { data: urlData } = db.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(path);
+
+      uploadedPaths.push(path);
+      uploadedUrls.push(urlData.publicUrl);
+    }
 
     if (isHighlight) {
       const { error: insertError } = await db
@@ -1088,9 +1144,9 @@ newPostForm.addEventListener("submit", async event => {
         .insert([
           {
             title: highlightTitle,
-            image_url: urlData.publicUrl,
+            image_url: uploadedUrls[0],
             caption: caption,
-            storage_path: uploadedPath
+            storage_path: uploadedPaths[0]
           }
         ]);
 
@@ -1104,9 +1160,11 @@ newPostForm.addEventListener("submit", async event => {
         .from("posts")
         .insert([
           {
-            image_url: urlData.publicUrl,
+            image_url: uploadedUrls[0],
+            image_urls: uploadedUrls,
             caption: caption,
-            storage_path: uploadedPath
+            storage_path: uploadedPaths[0],
+            storage_paths: uploadedPaths
           }
         ]);
 
@@ -1117,8 +1175,8 @@ newPostForm.addEventListener("submit", async event => {
       await loadPosts();
     }
   } catch (err) {
-    if (uploadedPath) {
-      await db.storage.from(STORAGE_BUCKET).remove([uploadedPath]);
+    if (uploadedPaths.length > 0) {
+      await db.storage.from(STORAGE_BUCKET).remove(uploadedPaths);
     }
     setStatus(postFormStatus, err.message || "Failed to publish.", "error");
   } finally {
@@ -1126,7 +1184,6 @@ newPostForm.addEventListener("submit", async event => {
     publishPostBtn.textContent = isHighlight ? "Add highlight" : "Share";
   }
 });
-
 
 /* =================================
    ADMIN LIST & DELETE
@@ -1209,10 +1266,17 @@ async function deletePost(post, btn) {
 
     if (dbError) throw dbError;
 
-    if (post.storage_path) {
+    const pathsToRemove =
+      Array.isArray(post.storage_paths) && post.storage_paths.length > 0
+        ? post.storage_paths
+        : post.storage_path
+          ? [post.storage_path]
+          : [];
+
+    if (pathsToRemove.length > 0) {
       const { error: storageError } = await db.storage
         .from(STORAGE_BUCKET)
-        .remove([post.storage_path]);
+        .remove(pathsToRemove);
 
       if (storageError) {
         console.warn("Storage cleanup warning:", storageError);
@@ -1227,7 +1291,6 @@ async function deletePost(post, btn) {
     btn.textContent = "Delete";
   }
 }
-
 async function deleteHighlight(highlight, btn) {
   if (!confirm("Delete this highlight photo?")) return;
 
