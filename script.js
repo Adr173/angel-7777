@@ -20,77 +20,9 @@ const username = "Angel_7777";
 
 const avatar = "profil.jpeg";
 
-const defaultHighlights = [
-  ["Behind", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600"],
-  ["Travel", "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600"],
-  ["On set", "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600"],
-  ["Moments", "https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=600"]
-];
+const defaultHighlights = [];
 
-const samplePhotos = [
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1200&q=85",
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1200&q=85"
-    ],
-    caption: "A little escape from the busy days.",
-    likes: "248,391",
-    date: "2 DAYS AGO",
-    kind: "travel"
-  },
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1200&q=85"
-    ],
-    caption: "Quiet moments before the next scene.",
-    likes: "391,204",
-    date: "1 WEEK AGO",
-    kind: "portrait"
-  },
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1200&q=85"
-    ],
-    caption: "Last night was something special.",
-    likes: "512,087",
-    date: "2 WEEKS AGO",
-    kind: "event"
-  },
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=1200&q=85"
-    ],
-    caption: "Little things lately.",
-    likes: "187,020",
-    date: "3 WEEKS AGO",
-    kind: "fashion"
-  },
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=85"
-    ],
-    caption: "Out of office. Back when I'm ready.",
-    likes: "302,118",
-    date: "1 MONTH AGO",
-    kind: "travel"
-  },
-
-  {
-    images: [
-      "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1200&q=85"
-    ],
-    caption: "A night to remember.",
-    likes: "628,902",
-    date: "1 MONTH AGO",
-    kind: "fashion"
-  }
-
-];
+const samplePhotos = [];
 
 let supabasePosts = [];
 let supabaseHighlights = [];
