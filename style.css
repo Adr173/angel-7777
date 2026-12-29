@@ -1762,9 +1762,14 @@ button {
   }
 }
 
-
 .comment b,
 .comment-content b {
   font-weight: 700;
   color: #171717;
+}
+
+.admin-stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
