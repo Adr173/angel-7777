@@ -62,6 +62,9 @@ const uploadPlaceholder = document.getElementById("uploadPlaceholder");
 const uploadHint = document.getElementById("uploadHint");
 const postPreviewStrip = document.getElementById("postPreviewStrip");
 const postCaptionInput = document.getElementById("postCaptionInput");
+const feedStatsGroup = document.getElementById("feedStatsGroup");
+const postLikesInput = document.getElementById("postLikesInput");
+const postCommentsCountInput = document.getElementById("postCommentsCountInput");
 const publishPostBtn = document.getElementById("publishPostBtn");
 const postFormStatus = document.getElementById("postFormStatus");
 const adminListTitle = document.getElementById("adminListTitle");
@@ -143,7 +146,8 @@ function mapSupabasePost(row) {
     storage_paths: storagePaths,
     images,
     caption: row.caption || "",
-    likes: "1,204",
+    likes: row.likes_text || "1,204",
+    commentsCount: row.comments_count || "24",
     date: formatPostDate(row.created_at),
     kind: "portrait",
     created_at: row.created_at
@@ -595,7 +599,12 @@ function openPost(index) {
 
   document.getElementById("date").textContent =
     post.date;
-
+   
+const viewBtn = document.getElementById("viewCommentsBtn");
+  if (viewBtn) {
+    viewBtn.textContent = `View all ${post.commentsCount || "24"} comments`;
+  }
+   
   document.getElementById("comments").innerHTML =
     makeComments(post.kind, index);
 
@@ -837,7 +846,7 @@ async function loadPosts() {
   try {
     const { data, error } = await db
       .from("posts")
-      .select("id, image_url, image_urls, caption, created_at, storage_path, storage_paths")
+     .select("id, image_url, image_urls, caption, created_at, storage_path, storage_paths, likes_text, comments_count")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -922,6 +931,7 @@ function setCategory(category) {
   catHighlightBtn.setAttribute("aria-selected", String(isHighlight));
 
   highlightTitleGroup.hidden = !isHighlight;
+   if (feedStatsGroup) feedStatsGroup.hidden = isHighlight;
   highlightTitleInput.required = isHighlight;
 
   adminFormHeading.textContent = isHighlight ? "Add to highlight" : "Create new post";
@@ -1166,7 +1176,9 @@ newPostForm.addEventListener("submit", async event => {
             image_urls: uploadedUrls,
             caption: caption,
             storage_path: uploadedPaths[0],
-            storage_paths: uploadedPaths
+            storage_paths: uploadedPaths,
+            likes_text: (postLikesInput?.value || "").trim(),
+            comments_count: (postCommentsCountInput?.value || "").trim()
           }
         ]);
 
